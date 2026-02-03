@@ -1,0 +1,31 @@
+Thank you for installing {{ .Chart.Name }}!
+
+Your release is named {{ .Release.Name }}.
+
+To learn more about the release, try:
+
+  $ helm status {{ .Release.Name }}
+  $ helm get all {{ .Release.Name }}
+
+=======================================================
+APPLICATION INFORMATION
+=======================================================
+
+{{- if .Values.ingress.enabled }}
+Application URL:
+{{- range .Values.ingress.hosts }}
+  https://{{ .host }}
+{{- end }}
+{{- else }}
+
+To access the application:
+
+1. Frontend:
+   kubectl port-forward svc/{{ include "myapp.name" . }}-frontend-service {{ .Values.frontend.service.port }}:{{ .Values.frontend.service.port }}
+   Then visit: http://localhost:{{ .Values.frontend.service.port }}
+
+2. Backend:
+   kubectl port-forward svc/{{ include "myapp.fullname" . }}-backend-service {{ .Values.backend.service.port }}:{{ .Values.backend.service.port }}
+   Then visit: http://localhost:{{ .Values.backend.service.port }}
+{{- end }}
+
