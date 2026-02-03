@@ -1,0 +1,37 @@
+{{- if .Values.backend.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata: 
+  name: {{ include "myapp.name" . }}-backend
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  selector:
+    matchLabels:
+    {{- include "myapp.backend.labels" . | nindent 6 }}
+  {{- if eq .Values.backend.strategy.type "RollingUpdate"}}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: {{ .Values.backend.strategy.maxSurge }}
+      maxUnavailable: {{ .Values.backend.strategy.maxUnavailable }}
+  {{- end }}
+  template:
+    metadata:
+      name: backend
+      labels:
+      {{- include "myapp.backend.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: backend
+          image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
+          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.backend.service.targetPort }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "myapp.name" .}}-backend-configmap
+            - secretRef:
+                name: {{ include "myapp.name" .}}-backend-secret
+          resources:
+          {{- toYaml .Values.backend.resources | nindent 12 }}
+{{- end }}

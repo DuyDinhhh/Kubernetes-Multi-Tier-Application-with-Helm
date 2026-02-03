@@ -1,0 +1,59 @@
+{{- if .Values.database.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: 
+  name: {{ include "myapp.name" . }}-statefulset 
+spec:
+  serviceName: {{ include "myapp.name" .}}-database-service-hl
+  replicas: {{ .Values.database.replicas }}
+  selector:
+    matchLabels:
+    {{- include "myapp.database.labels" . | nindent 6 }}
+  template:
+    metadata:
+      name: database
+      labels:
+      {{- include "myapp.database.labels" . | nindent 8 }}
+    spec: 
+      containers:
+      - name: database
+        image: "{{ .Values.database.image.repository }}:{{ .Values.database.image.tag }}"
+        imagePullPolicy: {{ .Values.database.image.pullPolicy }}
+        ports:
+        - containerPort: {{ .Values.database.service.targetPort }}
+        envFrom:
+        - configMapRef:
+            name: {{ include "myapp.name" . }}-database-configmap
+        - secretRef:
+            name: {{ include "myapp.name" . }}-database-secret
+        readinessProbe:
+          exec:
+            command:
+            - bash
+            - -lc
+            - "mysqladmin ping -uroot -p$MYSQL_PASSWORD"
+          initialDelaySeconds: 15
+          periodSeconds: 10
+          timeoutSeconds: 5
+        livenessProbe:
+          exec:
+            command:
+              - bash
+              - -lc
+              - "mysqladmin ping -uroot -p$MYSQL_ROOT_PASSWORD"
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+        volumeMounts:
+        - name: {{ include "myapp.name" . }}-data
+          mountPath: /var/lib/mysql
+  volumeClaimTemplates:
+  - metadata:
+      name: {{ include "myapp.name" . }}-data
+    spec:
+      accessModes:
+      - {{ .Values.database.volumeClaim.accessMode }}
+      storageClassName: {{ .Values.database.volumeClaim.storageClassName }}
+      resources:
+      {{- toYaml .Values.database.volumeClaim.resources | nindent 8 }}
+{{- end }}

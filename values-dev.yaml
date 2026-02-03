@@ -1,0 +1,59 @@
+global:
+  environment: dev
+
+frontend:
+  replicas: 1
+  image:
+    tag: dev   
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+  hpa:
+    enabled: false
+
+backend:
+  replicas: 1
+  image:
+    tag: dev
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 300m
+      memory: 512Mi
+  hpa:
+    enabled: false
+  config:
+    APP_ENV: development
+    APP_DEBUG: "true"
+    LOG_LEVEL: debug
+    APP_URL: http://myapp-dev.local
+
+database:
+  replicas: 1
+  volumeClaim:
+    resources:
+      requests:
+        storage: 200Mi
+
+ingress:
+  hosts:
+    - host: myapp.dev
+      paths:
+        - path: /api
+          pathType: Prefix
+          service: backend
+          port: 80
+        - path: /images
+          pathType: Prefix
+          service: backend
+          port: 80
+        - path: /
+          pathType: Prefix
+          service: frontend
+          port: 80

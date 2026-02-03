@@ -1,0 +1,10 @@
+{{- if .Values.backend.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "myapp.name" . }}-backend-configmap 
+data:
+  {{- range $key, $value := .Values.backend.config }}
+    {{ $key }}: {{ $value | quote }}
+  {{- end }}
+{{- end }}

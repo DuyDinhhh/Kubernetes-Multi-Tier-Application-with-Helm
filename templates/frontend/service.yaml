@@ -1,0 +1,16 @@
+{{- if .Values.frontend.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "myapp.name" . }}-frontend-service
+spec:
+  selector:
+  {{- include "myapp.frontend.labels" . | nindent 4 }}
+  type: {{ .Values.frontend.service.type }}
+  ports: 
+  - port: {{ .Values.frontend.service.port }}
+    targetPort: {{ .Values.frontend.service.targetPort }}
+    {{- if and (eq .Values.frontend.service.type "NodePort") .Values.frontend.service.nodePort }}
+    nodePort: {{ .Values.frontend.service.nodePort }}
+    {{- end }}
+{{- end }}

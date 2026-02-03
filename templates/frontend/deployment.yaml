@@ -1,0 +1,35 @@
+{{- if .Values.frontend.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "myapp.name" . }}-frontend
+  labels:
+  {{- include "myapp.labels" . | nindent 4}}
+spec:
+  replicas: {{ .Values.frontend.replicas }}
+  selector: 
+    matchLabels:
+    {{- include "myapp.frontend.labels" . | nindent 6 }}
+  {{- if eq .Values.frontend.strategy.type "RollingUpdate" }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: {{ .Values.frontend.strategy.maxSurge }}
+      maxUnavailable: {{ .Values.frontend.strategy.maxUnavailable }}
+  {{- end }}
+  template:
+    metadata:
+      name: frontend
+      labels:
+      {{- include "myapp.frontend.labels" . | nindent 8}}
+    spec: 
+      containers:
+        - name: frontend
+          image: "{{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag }}"
+          imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}
+          ports:
+          - name: http
+            containerPort: {{ .Values.frontend.service.targetPort }}
+          resources:
+          {{- toYaml .Values.frontend.resources | nindent 12 }}
+{{- end }}

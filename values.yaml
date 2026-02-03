@@ -1,0 +1,159 @@
+global:
+  name: myapp
+  environment: prod
+
+# ============================================
+# FRONTEND CONFIGURATION
+# ============================================
+frontend:
+  enabled: true
+  replicas: 2
+
+  image:
+    repository: haycuulaytoi/htxh-frontend-arm64
+    tag: latest
+    pullPolicy: IfNotPresent
+  
+  strategy:
+    type: RollingUpdate
+    maxSurge: 1
+    maxUnavailable: 0
+
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 80
+    annotations: {}
+
+  resources:
+    limits:
+      memory: 500Mi
+      cpu: 500m
+    requests:
+      memory: 256Mi
+      cpu: 250m
+  hpa:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 50
+    targetMemoryUtilizationPercentage: 50
+
+# ============================================
+# BACKEND CONFIGURATION
+# ============================================
+backend:
+  enabled: true
+  replicas: 2
+
+  image:
+    repository: haycuulaytoi/htxh-backend-arm64
+    tag: latest
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8000
+    annotations: {}
+  
+  strategy:
+    type: RollingUpdate
+    maxSurge: 1
+    maxUnavailable: 0
+    
+  resources:
+    limits:
+      cpu: 500m 
+      memory: 500Mi
+    requests:
+      cpu: 250m
+      memory: 256Mi 
+  
+  hpa:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 50
+    targetMemoryUtilizationPercentage: 50
+
+  config:
+    DB_HOST: mysql-0.mysql-hl.default.svc.cluster.local
+    DB_PORT: "3306"
+    DB_DATABASE: user-feedback-app
+    DB_USERNAME: john
+    DB_CONNECTION: mysql
+
+    APP_NAME: HTXH
+    APP_ENV: production
+    APP_DEBUG: "true"
+    APP_URL: http://myapp.local
+    
+    SESSION_DRIVER: database
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    
+    LOG_CHANNEL: stack
+    LOG_LEVEL: debug
+
+  secret:
+    DB_PASSWORD: cGFzc3dvcmQxMjM=
+    JWT_SECRET: YzhmZWU0Y2ZjNzUzNmE2ZGEwMWUwZTk1ZDJmMjIwYzE3OTg4ZDRjOWNjMzMzODcwM2IxZWU4YTM0ODJlY2NiMg==
+
+database:
+  enabled: true
+  replicas: 2
+
+  image:
+    repository: mysql
+    tag: 8.0
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    headless: true
+    port: 3306
+    targetPort: 3306
+
+  config:
+    MYSQL_PORT: 3306
+    MYSQL_DATABASE: user-feedback-app
+    MYSQL_USER: john
+  
+  secret:
+    MYSQL_PASSWORD: cGFzc3dvcmQxMjM=
+    MYSQL_ROOT_PASSWORD: cGFzc3dvcmQxMjM=
+
+  volumeClaim:
+    accessMode: ReadWriteOnce
+    storageClassName: standard
+    resources:
+        requests:
+          storage: 500Mi
+
+# ============================================
+# INGRESS CONFIGURATION
+# ============================================
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+  
+  hosts:
+    - host: myapp.local
+      paths:
+        - path: /api
+          pathType: Prefix
+          service: backend
+          port: 80
+        - path: /images
+          pathType: Prefix
+          service: backend
+          port: 80
+        - path: /
+          pathType: Prefix
+          service: frontend
+          port: 80
+
+   

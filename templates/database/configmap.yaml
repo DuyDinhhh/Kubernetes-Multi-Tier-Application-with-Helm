@@ -1,0 +1,10 @@
+{{- if .Values.database.enabled }}
+apiVersion: v1
+kind: ConfigMap 
+metadata:
+  name: {{ include "myapp.name" . }}-database-configmap
+data:
+  {{- range $key, $value := .Values.database.config }}
+    {{ $key }}: {{ $value | quote }}
+  {{- end }}
+{{- end }}
